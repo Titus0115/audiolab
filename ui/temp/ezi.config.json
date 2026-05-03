@@ -5,17 +5,23 @@
         "version": "0.1.0",
         "description": "Real-time audio noise reduction application",
         "author": "AudioLab Team",
+        "icon": "icon.png",
         "devEntry": "http://localhost:5173/"
     },
     "window": {
-        "title": "AudioLab - 实时音频降噪",
-        "width": 900,
-        "height": 700,
-        "minWidth": 600,
-        "minHeight": 500,
+        "title": "AudioLab",
+        "size": {
+            "width": 1080,
+            "height": 720
+        },
+        "minWidth": 900,
+        "minHeight": 600,
+        "position": "center",
         "resizable": true,
         "maximizable": true,
         "minimizable": true,
-        "closable": true
+        "backgroundMode": "mica",
+        "theme": "system",
+        "accentColor": "system"
     }
 }

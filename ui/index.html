@@ -3,115 +3,355 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AudioLab - 实时音频降噪</title>
+    <title>AudioLab</title>
     <link rel="stylesheet" href="/src/main.css">
 </head>
 <body>
-    <div class="app-container">
-        <header class="app-header">
-            <h1 class="app-title">🎵 AudioLab</h1>
-            <p class="app-subtitle">实时音频降噪处理</p>
-        </header>
+    <div class="app-root">
+        <div class="titlebar" data-drag-region>
+            <div class="titlebar-left">
+                <div class="app-icon-small">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 3C10.34 3 9 4.34 9 6V14C9 15.66 10.34 17 12 17C13.66 17 15 15.66 15 14V6C15 4.34 13.66 3 12 3Z" fill="currentColor"/>
+                        <path d="M6 11C6.55228 11 7 11.4477 7 12V14C7 16.7614 9.23858 19 12 19C14.7614 19 17 16.7614 17 14V12C17 11.4477 17.4477 11 18 11C18.5523 11 19 11.4477 19 12V14C19 17.3137 16.3137 20 13 20H11C7.68629 20 5 17.3137 5 14V12C5 11.4477 5.44772 11 6 11Z" fill="currentColor" opacity="0.7"/>
+                    </svg>
+                </div>
+                <span class="titlebar-title">AudioLab</span>
+            </div>
+            <div class="titlebar-right">
+                <div class="connection-badge" id="connectionBadge">
+                    <span class="connection-dot" id="connectionDot"></span>
+                    <span class="connection-text" id="connectionText">未连接</span>
+                </div>
+            </div>
+        </div>
 
-        <main class="app-main">
-            <section class="waveform-section">
-                <div class="waveform-container">
-                    <canvas id="waveformCanvas" class="waveform-canvas"></canvas>
-                    <div class="status-overlay" id="statusOverlay">
-                        <span id="statusText">准备就绪</span>
+        <div class="app-body">
+            <nav class="nav-pane" role="navigation" aria-label="主导航">
+                <div class="nav-header">
+                    <div class="app-icon-large">
+                        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="48" height="48" rx="12" fill="var(--accent-default)"/>
+                            <path d="M24 10C20.69 10 18 12.69 18 16V28C18 31.31 20.69 34 24 34C27.31 34 30 31.31 30 28V16C30 12.69 27.31 10 24 10Z" fill="white"/>
+                            <path d="M14 24C14 22.8954 14.8954 22 16 22H18V26H16C14.8954 26 14 25.1046 14 24ZM30 22H32C33.1046 22 34 22.8954 34 24C34 25.1046 33.1046 26 32 26H30V22ZM18 30C18 33.866 21.134 37 25 37H27C25.8954 37 25 36.1046 25 35V34C21.69 34 19 31.31 18 28V30ZM30 30V28C30 31.31 27.31 34 24 34C23.4477 34 23 34.4477 23 35C23 36.1046 23.8954 37 25 37H27C30.866 37 34 33.866 34 30V28H30V30Z" fill="white" opacity="0.7"/>
+                        </svg>
+                    </div>
+                    <div class="nav-header-text">
+                        <h1 class="app-name">AudioLab</h1>
+                        <span class="app-subtitle">实时音频降噪应用</span>
                     </div>
                 </div>
-                <div class="audio-stats">
-                    <div class="stat-item">
-                        <span class="stat-label">采样率</span>
-                        <span class="stat-value" id="sampleRate">44100 Hz</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">缓冲大小</span>
-                        <span class="stat-value" id="bufferSize">1024</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">连接状态</span>
-                        <span class="stat-value" id="connectionStatus">
-                            <span class="connection-dot disconnected"></span>
-                            未连接
-                        </span>
-                    </div>
-                </div>
-            </section>
 
-            <section class="controls-section">
-                <div class="control-group">
-                    <h2 class="control-group-title">录音控制</h2>
-                    <div class="control-row">
-                        <button class="btn btn-primary" id="startBtn">
-                            <span class="btn-icon">▶</span>
-                            开始录音
+                <div class="nav-section">
+                    <div class="nav-section-title">主页</div>
+                    <div class="nav-items" role="tablist">
+                        <button class="nav-item selected" data-page="monitor" role="tab" aria-selected="true">
+                            <span class="nav-item-icon">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M3.5 12C3.5 11.4477 3.94772 11 4.5 11H6.5C7.05228 11 7.5 11.4477 7.5 12C7.5 12.5523 7.05228 13 6.5 13H4.5C3.94772 13 3.5 12.5523 3.5 12Z" fill="currentColor"/>
+                                    <path d="M8.5 12C8.5 10.067 10.067 8.5 12 8.5C13.933 8.5 15.5 10.067 15.5 12C15.5 13.933 13.933 15.5 12 15.5C10.067 15.5 8.5 13.933 8.5 12Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                                    <path d="M16.5 12C16.5 9.79086 18.2909 8 20.5 8C21.0523 8 21.5 8.44772 21.5 9C21.5 9.55228 21.0523 10 20.5 10C19.3954 10 18.5 10.8954 18.5 12C18.5 13.1046 19.3954 14 20.5 14C21.0523 14 21.5 14.4477 21.5 15C21.5 15.5523 21.0523 16 20.5 16C18.2909 16 16.5 14.2091 16.5 12Z" fill="currentColor"/>
+                                </svg>
+                            </span>
+                            <span class="nav-item-text">监视器</span>
                         </button>
-                        <button class="btn btn-danger" id="stopBtn" disabled>
-                            <span class="btn-icon">⏹</span>
-                            停止录音
+                    </div>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">设置</div>
+                    <div class="nav-items" role="tablist">
+                        <button class="nav-item" data-page="settings" role="tab" aria-selected="false">
+                            <span class="nav-item-icon">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12 15.5C13.933 15.5 15.5 13.933 15.5 12C15.5 10.067 13.933 8.5 12 8.5C10.067 8.5 8.5 10.067 8.5 12C8.5 13.933 10.067 15.5 12 15.5Z" fill="currentColor"/>
+                                    <path d="M19.4 14.9C19.5 14.7 19.6 14.4 19.6 14.2C19.6 13.9 19.5 13.7 19.4 13.5L21 12L19.4 10.5C19.5 10.3 19.6 10 19.6 9.8C19.6 9.5 19.5 9.2 19.4 9L21 7.5L18 4.6L16.5 6.2C16.3 6.1 16 6 15.8 6C15.5 6 15.2 6.1 15 6.2L13.5 4.6H10.5L9 6.2C8.8 6.1 8.5 6 8.2 6C8 6 7.7 6.1 7.5 6.2L6 4.6L3 7.5L4.6 9C4.5 9.2 4.4 9.5 4.4 9.8C4.4 10 4.5 10.3 4.6 10.5L3 12L4.6 13.5C4.5 13.7 4.4 13.9 4.4 14.2C4.4 14.4 4.5 14.7 4.6 14.9L3 16.5L6 19.4L7.5 17.8C7.7 17.9 8 18 8.2 18C8.5 18 8.8 17.9 9 17.8L10.5 19.4H13.5L15 17.8C15.2 17.9 15.5 18 15.8 18C16 18 16.3 17.9 16.5 17.8L18 19.4L21 16.5L19.4 14.9Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+                                </svg>
+                            </span>
+                            <span class="nav-item-text">设置</span>
+                        </button>
+                        <button class="nav-item" data-page="about" role="tab" aria-selected="false">
+                            <span class="nav-item-icon">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 17C11.45 17 11 16.55 11 16V12C11 11.45 11.45 11 12 11C12.55 11 13 11.45 13 12V16C13 16.55 12.55 17 12 17ZM13 9H11V7H13V9Z" fill="currentColor"/>
+                                </svg>
+                            </span>
+                            <span class="nav-item-text">关于</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="control-group">
-                    <h2 class="control-group-title">降噪设置</h2>
-                    
-                    <div class="control-row toggle-row">
-                        <label class="toggle-label" for="noiseReductionToggle">
-                            <span class="toggle-text">启用降噪</span>
-                        </label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="noiseReductionToggle" checked>
-                            <span class="toggle-slider"></span>
-                        </label>
+                <div class="nav-footer">
+                    <div class="version-badge">
+                        <span class="version-label">版本</span>
+                        <span class="version-number">0.1.0</span>
+                    </div>
+                </div>
+            </nav>
+
+            <main class="content-area" role="main">
+                <div class="page page-monitor" id="page-monitor" role="tabpanel">
+                    <header class="page-header">
+                        <div class="page-header-main">
+                            <h1 class="page-title">音频监视器</h1>
+                            <p class="page-subtitle">实时查看和处理音频输入信号</p>
+                        </div>
+                        <div class="page-header-actions">
+                            <div class="record-status" id="recordStatus">
+                                <span class="record-indicator" id="recordIndicator"></span>
+                                <span class="record-text" id="recordText">准备就绪</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div class="command-bar">
+                        <button class="command-button primary" id="startBtn">
+                            <span class="command-icon">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M8 5V19L19 12L8 5Z" fill="currentColor"/>
+                                </svg>
+                            </span>
+                            <span class="command-text">开始录音</span>
+                        </button>
+                        <button class="command-button secondary" id="stopBtn" disabled>
+                            <span class="command-icon">
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>
+                                </svg>
+                            </span>
+                            <span class="command-text">停止录音</span>
+                        </button>
+                        <div class="command-divider"></div>
+                        <div class="visual-mode-group">
+                            <span class="visual-mode-label">可视化:</span>
+                            <button class="visual-mode-btn selected" data-mode="waveform">波形</button>
+                            <button class="visual-mode-btn" data-mode="bars">频谱</button>
+                            <button class="visual-mode-btn" data-mode="circle">环形</button>
+                        </div>
                     </div>
 
-                    <div class="control-row slider-row" id="strengthControl">
-                        <label class="slider-label" for="strengthSlider">
-                            <span class="slider-text">降噪强度</span>
-                            <span class="slider-value" id="strengthValue">80%</span>
-                        </label>
-                        <input 
-                            type="range" 
-                            id="strengthSlider" 
-                            min="0" 
-                            max="100" 
-                            value="80"
-                            class="slider-input"
-                        >
-                        <div class="slider-marks">
-                            <span>弱</span>
-                            <span>中</span>
-                            <span>强</span>
+                    <div class="content-grid">
+                        <div class="card card-main">
+                            <div class="card-header">
+                                <span class="card-title">音频波形</span>
+                            </div>
+                            <div class="card-content">
+                                <div class="waveform-container">
+                                    <canvas id="waveformCanvas" class="waveform-canvas"></canvas>
+                                    <div class="waveform-overlay" id="waveformOverlay">
+                                        <div class="overlay-content">
+                                            <svg class="overlay-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M24 8C20.69 8 18 10.69 18 14V28C18 31.31 20.69 34 24 34C27.31 34 30 31.31 30 28V14C30 10.69 27.31 8 24 8Z" fill="currentColor" opacity="0.5"/>
+                                                <path d="M12 22C12 20.8954 12.8954 20 14 20H16V26H14C12.8954 26 12 25.1046 12 24ZM32 20H34C35.1046 20 36 20.8954 36 22C36 23.1046 35.1046 24 34 24H32V20Z" fill="currentColor" opacity="0.3"/>
+                                            </svg>
+                                            <span class="overlay-text">点击"开始录音"开始</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card card-controls">
+                            <div class="card-header">
+                                <span class="card-title">降噪控制</span>
+                            </div>
+                            <div class="card-content">
+                                <div class="control-group">
+                                    <div class="setting-row">
+                                        <div class="setting-info">
+                                            <span class="setting-label">启用降噪</span>
+                                            <span class="setting-desc">实时减少背景噪音</span>
+                                        </div>
+                                        <div class="toggle-wrapper">
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="noiseReductionToggle" checked>
+                                                <span class="toggle-track"></span>
+                                                <span class="toggle-thumb"></span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="control-group" id="strengthGroup">
+                                    <div class="setting-row">
+                                        <div class="setting-info">
+                                            <span class="setting-label">降噪强度</span>
+                                            <span class="setting-desc">调整降噪处理的强度</span>
+                                        </div>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" id="strengthSlider" min="0" max="100" value="80" class="slider">
+                                        <div class="slider-info">
+                                            <span class="slider-value" id="strengthValue">80%</span>
+                                        </div>
+                                    </div>
+                                    <div class="slider-markers">
+                                        <span>低</span>
+                                        <span>中</span>
+                                        <span>高</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card card-info">
+                            <div class="card-header">
+                                <span class="card-title">音频信息</span>
+                            </div>
+                            <div class="card-content">
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <span class="info-label">采样率</span>
+                                        <span class="info-value" id="sampleRate">44100 Hz</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">缓冲大小</span>
+                                        <span class="info-value" id="bufferSize">1024</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">声道</span>
+                                        <span class="info-value">单声道</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">位深度</span>
+                                        <span class="info-value">32-bit Float</span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="control-group">
-                    <h2 class="control-group-title">可视化设置</h2>
-                    <div class="control-row">
-                        <label class="visual-label">
-                            <input type="radio" name="visualMode" value="waveform" checked>
-                            <span>波形图</span>
-                        </label>
-                        <label class="visual-label">
-                            <input type="radio" name="visualMode" value="bars">
-                            <span>柱状图</span>
-                        </label>
-                        <label class="visual-label">
-                            <input type="radio" name="visualMode" value="circle">
-                            <span>圆形</span>
-                        </label>
+                <div class="page page-settings hidden" id="page-settings" role="tabpanel">
+                    <header class="page-header">
+                        <div class="page-header-main">
+                            <h1 class="page-title">设置</h1>
+                            <p class="page-subtitle">配置音频和应用程序选项</p>
+                        </div>
+                    </header>
+
+                    <div class="settings-container">
+                        <div class="settings-card">
+                            <div class="settings-card-header">
+                                <span class="settings-card-title">音频设置</span>
+                            </div>
+                            <div class="settings-card-content">
+                                <div class="settings-list">
+                                    <div class="settings-item">
+                                        <div class="settings-item-info">
+                                            <span class="settings-item-label">输入设备</span>
+                                            <span class="settings-item-desc">选择要使用的麦克风</span>
+                                        </div>
+                                        <select class="settings-item-select" id="inputDeviceSelect">
+                                            <option value="default">默认麦克风</option>
+                                        </select>
+                                    </div>
+                                    <div class="settings-item">
+                                        <div class="settings-item-info">
+                                            <span class="settings-item-label">采样率</span>
+                                            <span class="settings-item-desc">音频采样频率</span>
+                                        </div>
+                                        <select class="settings-item-select" id="sampleRateSelect">
+                                            <option value="44100" selected>44100 Hz</option>
+                                            <option value="48000">48000 Hz</option>
+                                            <option value="96000">96000 Hz</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <div class="settings-card-header">
+                                <span class="settings-card-title">外观</span>
+                            </div>
+                            <div class="settings-card-content">
+                                <div class="settings-list">
+                                    <div class="settings-item">
+                                        <div class="settings-item-info">
+                                            <span class="settings-item-label">主题</span>
+                                            <span class="settings-item-desc">选择应用程序主题</span>
+                                        </div>
+                                        <select class="settings-item-select" id="themeSelect">
+                                            <option value="system">跟随系统</option>
+                                            <option value="light">浅色</option>
+                                            <option value="dark">深色</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </section>
-        </main>
 
-        <footer class="app-footer">
-            <p class="footer-text">AudioLab v0.1.0 | C++ 降噪 · Rust FFI · EziApp 界面</p>
-        </footer>
+                <div class="page page-about hidden" id="page-about" role="tabpanel">
+                    <header class="page-header">
+                        <div class="page-header-main">
+                            <h1 class="page-title">关于</h1>
+                        </div>
+                    </header>
+
+                    <div class="about-container">
+                        <div class="about-card">
+                            <div class="about-content">
+                                <div class="about-icon-large">
+                                    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <rect width="64" height="64" rx="16" fill="var(--accent-default)"/>
+                                        <path d="M32 14C27.59 14 24 17.59 24 22V38C24 42.41 27.59 46 32 46C36.41 46 40 42.41 40 38V22C40 17.59 36.41 14 32 14Z" fill="white"/>
+                                        <path d="M18 30C18 28.3431 19.3431 27 21 27H24V33H21C19.3431 33 18 31.6569 18 30ZM40 27H43C44.6569 27 46 28.3431 46 30C46 31.6569 44.6569 33 43 33H40V27ZM24 38C24 43.1403 28.134 47.2933 33.2474 47.9541C32.8364 49.0927 31.9991 50 31 50H29C23.4771 50 19 45.5228 19 40V38H24ZM40 38V36C40 39.31 37.31 42 34 42C33.2616 42 32.5693 42.0983 31.9459 42.2766C32.6067 47.3904 36.7597 51.5335 41.9 51.9981C46.039 51.6437 49.4684 48.8724 50.8167 45C50.3935 42.7784 48.4598 41 46 41H45V38H40Z" fill="white" opacity="0.7"/>
+                                    </svg>
+                                </div>
+                                <h2 class="about-name">AudioLab</h2>
+                                <span class="about-version">版本 0.1.0</span>
+                            </div>
+                        </div>
+
+                        <div class="info-cards">
+                            <div class="info-card">
+                                <div class="info-card-header">
+                                    <span class="info-card-title">技术架构</span>
+                                </div>
+                                <div class="info-card-content">
+                                    <div class="tech-list">
+                                        <div class="tech-item">
+                                            <span class="tech-name">C++</span>
+                                            <span class="tech-role">核心降噪算法</span>
+                                        </div>
+                                        <div class="tech-item">
+                                            <span class="tech-name">Rust</span>
+                                            <span class="tech-role">FFI 绑定 & 音频捕获</span>
+                                        </div>
+                                        <div class="tech-item">
+                                            <span class="tech-name">EziApp</span>
+                                            <span class="tech-role">UI 框架</span>
+                                        </div>
+                                        <div class="tech-item">
+                                            <span class="tech-name">TypeScript</span>
+                                            <span class="tech-role">前端逻辑</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="info-card">
+                                <div class="info-card-header">
+                                    <span class="info-card-title">功能特性</span>
+                                </div>
+                                <div class="info-card-content">
+                                    <ul class="feature-list">
+                                        <li class="feature-item">实时麦克风音频捕获</li>
+                                        <li class="feature-item">FFT 谱减法降噪算法</li>
+                                        <li class="feature-item">可调节降噪强度</li>
+                                        <li class="feature-item">三种可视化模式</li>
+                                        <li class="feature-item">Windows Fluent 设计</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

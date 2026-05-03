@@ -1,5 +1,5 @@
 interface IpcMessage {
-    type: string;
+    type?: string;
     is_recording?: boolean;
     noise_reduction_enabled?: boolean;
     noise_reduction_strength?: number;
@@ -14,6 +14,7 @@ interface AppState {
     noiseReductionStrength: number;
     isConnected: boolean;
     visualMode: 'waveform' | 'bars' | 'circle';
+    currentPage: string;
 }
 
 class AudioLabApp {
@@ -26,18 +27,23 @@ class AudioLabApp {
         noiseReductionEnabled: true,
         noiseReductionStrength: 0.8,
         isConnected: false,
-        visualMode: 'waveform'
+        visualMode: 'waveform',
+        currentPage: 'monitor'
     };
     
     private readonly WS_URL = 'ws://127.0.0.1:9876';
     private readonly BUFFER_SIZE = 1024;
     private readonly MAX_BUFFER_LENGTH = 4096;
     
+    private readonly accentColor: string;
+    
     constructor() {
         this.canvas = document.getElementById('waveformCanvas') as HTMLCanvasElement;
         const ctx = this.canvas.getContext('2d');
         if (!ctx) throw new Error('Cannot get canvas context');
         this.ctx = ctx;
+        
+        this.accentColor = getComputedStyle(document.documentElement).getPropertyValue('--ezi-accent-color').trim() || '#0078D4';
         
         this.setupCanvas();
         this.bindEvents();
@@ -60,7 +66,7 @@ class AudioLabApp {
         const stopBtn = document.getElementById('stopBtn') as HTMLButtonElement;
         const noiseToggle = document.getElementById('noiseReductionToggle') as HTMLInputElement;
         const strengthSlider = document.getElementById('strengthSlider') as HTMLInputElement;
-        const strengthControl = document.getElementById('strengthControl') as HTMLDivElement;
+        const strengthGroup = document.getElementById('strengthGroup') as HTMLDivElement;
         
         startBtn.addEventListener('click', () => this.startRecording());
         stopBtn.addEventListener('click', () => this.stopRecording());
@@ -70,9 +76,9 @@ class AudioLabApp {
             this.setNoiseReduction(enabled);
             
             if (enabled) {
-                strengthControl.classList.remove('disabled');
+                strengthGroup.classList.remove('disabled');
             } else {
-                strengthControl.classList.add('disabled');
+                strengthGroup.classList.add('disabled');
             }
         });
         
@@ -85,13 +91,52 @@ class AudioLabApp {
             valueDisplay.textContent = `${value}%`;
         });
         
-        document.querySelectorAll('input[name="visualMode"]').forEach(radio => {
-            radio.addEventListener('change', (e) => {
-                this.state.visualMode = (e.target as HTMLInputElement).value as 'waveform' | 'bars' | 'circle';
+        document.querySelectorAll('.visual-mode-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const target = e.target as HTMLButtonElement;
+                const mode = target.dataset.mode as 'waveform' | 'bars' | 'circle';
+                
+                document.querySelectorAll('.visual-mode-btn').forEach(b => b.classList.remove('selected'));
+                target.classList.add('selected');
+                
+                this.state.visualMode = mode;
+            });
+        });
+        
+        document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const target = e.currentTarget as HTMLButtonElement;
+                const page = target.dataset.page;
+                if (page) {
+                    this.navigateTo(page);
+                }
             });
         });
         
         window.addEventListener('resize', () => this.setupCanvas());
+    }
+    
+    private navigateTo(page: string): void {
+        document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+            const itemPage = (item as HTMLElement).dataset.page;
+            if (itemPage === page) {
+                item.classList.add('selected');
+                item.setAttribute('aria-selected', 'true');
+            } else {
+                item.classList.remove('selected');
+                item.setAttribute('aria-selected', 'false');
+            }
+        });
+        
+        document.querySelectorAll('.page').forEach(p => {
+            if (p.id === `page-${page}`) {
+                p.classList.remove('hidden');
+            } else {
+                p.classList.add('hidden');
+            }
+        });
+        
+        this.state.currentPage = page;
     }
     
     private connectWebSocket(): void {
@@ -132,23 +177,20 @@ class AudioLabApp {
     }
     
     private handleMessage(msg: any): void {
-        if (msg.type === 'StatusResponse' || msg.is_recording !== undefined) {
-            if (msg.is_recording !== undefined) {
-                this.state.isRecording = msg.is_recording;
-            }
-            if (msg.noise_reduction_enabled !== undefined) {
-                this.state.noiseReductionEnabled = msg.noise_reduction_enabled;
-            }
-            if (msg.noise_reduction_strength !== undefined) {
-                this.state.noiseReductionStrength = msg.noise_reduction_strength;
-            }
+        if (msg.is_recording !== undefined) {
+            this.state.isRecording = msg.is_recording;
+        }
+        if (msg.noise_reduction_enabled !== undefined) {
+            this.state.noiseReductionEnabled = msg.noise_reduction_enabled;
+        }
+        if (msg.noise_reduction_strength !== undefined) {
+            this.state.noiseReductionStrength = msg.noise_reduction_strength;
+        }
+        if (msg.samples && Array.isArray(msg.samples)) {
+            this.addAudioData(msg.samples);
+        }
+        if (msg.is_recording !== undefined || msg.noise_reduction_enabled !== undefined) {
             this.updateUI();
-        } else if (msg.type === 'AudioData' || msg.samples !== undefined) {
-            if (msg.samples && Array.isArray(msg.samples)) {
-                this.addAudioData(msg.samples);
-            }
-        } else if (msg.type === 'Error') {
-            console.error('Server error:', msg.message);
         }
     }
     
@@ -202,17 +244,15 @@ class AudioLabApp {
     
     private updateConnectionStatus(connected: boolean): void {
         this.state.isConnected = connected;
-        const statusSpan = document.querySelector('#connectionStatus .connection-dot') as HTMLSpanElement;
-        const textSpan = document.querySelector('#connectionStatus') as HTMLSpanElement;
+        const connDot = document.getElementById('connectionDot') as HTMLSpanElement;
+        const connText = document.getElementById('connectionText') as HTMLSpanElement;
         
         if (connected) {
-            statusSpan.classList.remove('disconnected');
-            statusSpan.classList.add('connected');
-            textSpan.innerHTML = '<span class="connection-dot connected"></span> 已连接';
+            connDot.classList.add('connected');
+            connText.textContent = '已连接';
         } else {
-            statusSpan.classList.remove('connected');
-            statusSpan.classList.add('disconnected');
-            textSpan.innerHTML = '<span class="connection-dot disconnected"></span> 未连接';
+            connDot.classList.remove('connected');
+            connText.textContent = '未连接';
         }
     }
     
@@ -222,7 +262,10 @@ class AudioLabApp {
         const noiseToggle = document.getElementById('noiseReductionToggle') as HTMLInputElement;
         const strengthSlider = document.getElementById('strengthSlider') as HTMLInputElement;
         const strengthValue = document.getElementById('strengthValue') as HTMLSpanElement;
-        const statusText = document.getElementById('statusText') as HTMLSpanElement;
+        const recordIndicator = document.getElementById('recordIndicator') as HTMLSpanElement;
+        const recordText = document.getElementById('recordText') as HTMLSpanElement;
+        const strengthGroup = document.getElementById('strengthGroup') as HTMLDivElement;
+        const waveformOverlay = document.getElementById('waveformOverlay') as HTMLDivElement;
         
         startBtn.disabled = this.state.isRecording;
         stopBtn.disabled = !this.state.isRecording;
@@ -233,17 +276,24 @@ class AudioLabApp {
         strengthSlider.value = strengthPercent.toString();
         strengthValue.textContent = `${strengthPercent}%`;
         
-        const strengthControl = document.getElementById('strengthControl') as HTMLDivElement;
         if (this.state.noiseReductionEnabled) {
-            strengthControl.classList.remove('disabled');
+            strengthGroup.classList.remove('disabled');
         } else {
-            strengthControl.classList.add('disabled');
+            strengthGroup.classList.add('disabled');
         }
         
         if (this.state.isRecording) {
-            statusText.textContent = '🎙️ 录音中...';
+            recordIndicator.classList.add('recording');
+            recordText.textContent = '录音中';
+            if (waveformOverlay) {
+                waveformOverlay.classList.add('hidden');
+            }
         } else {
-            statusText.textContent = '准备就绪';
+            recordIndicator.classList.remove('recording');
+            recordText.textContent = '准备就绪';
+            if (waveformOverlay) {
+                waveformOverlay.classList.remove('hidden');
+            }
         }
     }
     
@@ -253,6 +303,31 @@ class AudioLabApp {
             requestAnimationFrame(animate);
         };
         animate();
+    }
+    
+    private parseAccentColor(): { r: number; g: number; b: number } {
+        const color = this.accentColor;
+        
+        if (color.startsWith('#')) {
+            const hex = color.length === 7 ? color.slice(1) : color.slice(1);
+            const r = parseInt(hex.slice(0, 2), 16);
+            const g = parseInt(hex.slice(2, 4), 16);
+            const b = parseInt(hex.slice(4, 6), 16);
+            return { r, g, b };
+        }
+        
+        if (color.startsWith('rgb')) {
+            const match = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+            if (match) {
+                return {
+                    r: parseInt(match[1]),
+                    g: parseInt(match[2]),
+                    b: parseInt(match[3])
+                };
+            }
+        }
+        
+        return { r: 0, g: 120, b: 212 };
     }
     
     private drawWaveform(): void {
@@ -281,7 +356,9 @@ class AudioLabApp {
     }
     
     private drawGrid(width: number, height: number): void {
-        this.ctx.strokeStyle = 'rgba(99, 102, 241, 0.1)';
+        const accent = this.parseAccentColor();
+        
+        this.ctx.strokeStyle = `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.06)`;
         this.ctx.lineWidth = 1;
         
         for (let i = 0; i <= 4; i++) {
@@ -300,7 +377,7 @@ class AudioLabApp {
             this.ctx.stroke();
         }
         
-        this.ctx.strokeStyle = 'rgba(99, 102, 241, 0.3)';
+        this.ctx.strokeStyle = `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.15)`;
         this.ctx.setLineDash([5, 5]);
         this.ctx.beginPath();
         this.ctx.moveTo(0, height / 2);
@@ -311,8 +388,9 @@ class AudioLabApp {
     
     private drawIdleWaveform(width: number, height: number): void {
         const centerY = height / 2;
+        const accent = this.parseAccentColor();
         
-        this.ctx.strokeStyle = 'rgba(99, 102, 241, 0.3)';
+        this.ctx.strokeStyle = `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.25)`;
         this.ctx.lineWidth = 2;
         this.ctx.beginPath();
         this.ctx.moveTo(0, centerY);
@@ -320,7 +398,7 @@ class AudioLabApp {
         this.ctx.stroke();
         
         const time = Date.now() / 1000;
-        this.ctx.strokeStyle = 'rgba(99, 102, 241, 0.2)';
+        this.ctx.strokeStyle = `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.12)`;
         this.ctx.lineWidth = 2;
         this.ctx.beginPath();
         
@@ -341,11 +419,12 @@ class AudioLabApp {
         const centerY = height / 2;
         const data = this.audioBuffer;
         const step = data.length / width;
+        const accent = this.parseAccentColor();
         
         const gradient = this.ctx.createLinearGradient(0, 0, 0, height);
-        gradient.addColorStop(0, 'rgba(99, 102, 241, 0.8)');
-        gradient.addColorStop(0.5, 'rgba(129, 140, 248, 0.8)');
-        gradient.addColorStop(1, 'rgba(99, 102, 241, 0.8)');
+        gradient.addColorStop(0, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.9)`);
+        gradient.addColorStop(0.5, `rgba(${Math.min(255, accent.r + 30)}, ${Math.min(255, accent.g + 30)}, ${Math.min(255, accent.b + 30)}, 0.9)`);
+        gradient.addColorStop(1, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.9)`);
         
         this.ctx.strokeStyle = gradient;
         this.ctx.lineWidth = 2;
@@ -369,8 +448,8 @@ class AudioLabApp {
         this.ctx.closePath();
         
         const fillGradient = this.ctx.createLinearGradient(0, 0, 0, height);
-        fillGradient.addColorStop(0, 'rgba(99, 102, 241, 0.3)');
-        fillGradient.addColorStop(1, 'rgba(99, 102, 241, 0.05)');
+        fillGradient.addColorStop(0, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.2)`);
+        fillGradient.addColorStop(1, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.05)`);
         this.ctx.fillStyle = fillGradient;
         this.ctx.fill();
     }
@@ -380,6 +459,7 @@ class AudioLabApp {
         const barCount = 64;
         const barWidth = width / barCount - 2;
         const centerY = height / 2;
+        const accent = this.parseAccentColor();
         
         for (let i = 0; i < barCount; i++) {
             const dataIndex = Math.floor((i / barCount) * data.length);
@@ -387,13 +467,13 @@ class AudioLabApp {
             const barHeight = sample * height * 0.8;
             
             const gradient = this.ctx.createLinearGradient(0, centerY - barHeight, 0, centerY + barHeight);
-            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.9)');
-            gradient.addColorStop(0.5, 'rgba(129, 140, 248, 0.9)');
-            gradient.addColorStop(1, 'rgba(99, 102, 241, 0.9)');
+            gradient.addColorStop(0, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.9)`);
+            gradient.addColorStop(0.5, `rgba(${Math.min(255, accent.r + 30)}, ${Math.min(255, accent.g + 30)}, ${Math.min(255, accent.b + 30)}, 0.9)`);
+            gradient.addColorStop(1, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.9)`);
             
             this.ctx.fillStyle = gradient;
-            this.ctx.shadowColor = 'rgba(99, 102, 241, 0.5)';
-            this.ctx.shadowBlur = 10;
+            this.ctx.shadowColor = `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.3)`;
+            this.ctx.shadowBlur = 6;
             
             const x = i * (barWidth + 2);
             this.ctx.fillRect(x, centerY - barHeight, barWidth, barHeight * 2);
@@ -408,11 +488,12 @@ class AudioLabApp {
         const centerY = height / 2;
         const baseRadius = Math.min(width, height) / 4;
         const points = 180;
+        const accent = this.parseAccentColor();
         
         const gradient = this.ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, baseRadius * 1.5);
-        gradient.addColorStop(0, 'rgba(99, 102, 241, 0.8)');
-        gradient.addColorStop(0.7, 'rgba(129, 140, 248, 0.5)');
-        gradient.addColorStop(1, 'rgba(99, 102, 241, 0.1)');
+        gradient.addColorStop(0, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.7)`);
+        gradient.addColorStop(0.7, `rgba(${Math.min(255, accent.r + 30)}, ${Math.min(255, accent.g + 30)}, ${Math.min(255, accent.b + 30)}, 0.35)`);
+        gradient.addColorStop(1, `rgba(${accent.r}, ${accent.g}, ${accent.b}, 0.1)`);
         
         this.ctx.strokeStyle = gradient;
         this.ctx.lineWidth = 2;
@@ -437,7 +518,7 @@ class AudioLabApp {
         this.ctx.stroke();
         
         this.ctx.fillStyle = gradient;
-        this.ctx.globalAlpha = 0.3;
+        this.ctx.globalAlpha = 0.2;
         this.ctx.beginPath();
         this.ctx.arc(centerX, centerY, baseRadius * 0.5, 0, Math.PI * 2);
         this.ctx.fill();
