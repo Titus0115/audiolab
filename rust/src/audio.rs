@@ -81,7 +81,7 @@ impl AudioCapture {
         *self.noise_reduction_strength.read()
     }
     
-    pub fn frame_receiver(&self) -> Receiver<AudioFrame> {
+    pub fn frame_receiver(&mut self) -> Receiver<AudioFrame> {
         let (sender, receiver) = unbounded();
         self.frame_sender = sender;
         receiver

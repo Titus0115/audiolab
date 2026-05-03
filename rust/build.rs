@@ -7,24 +7,18 @@ fn main() {
         .unwrap()
         .join("cpp");
     
-    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
-    let build_dir = out_dir.join("cpp_build");
+    let include_dir = cpp_dir.join("include");
+    let src_dir = cpp_dir.join("src");
     
-    let mut cfg = cmake::Config::new(&cpp_dir);
-    cfg.define("CMAKE_BUILD_TYPE", "Release");
-    cfg.out_dir(&build_dir);
-    let dst = cfg.build();
-    
-    println!("cargo:rustc-link-search=native={}/build", dst.display());
-    
-    let target = env::var("TARGET").unwrap();
-    if target.contains("windows") {
-        println!("cargo:rustc-link-lib=dylib=noise_reduction");
-    } else {
-        println!("cargo:rustc-link-lib=dylib=noise_reduction");
-    }
+    cc::Build::new()
+        .cpp(true)
+        .flag_if_supported("-std=c++17")
+        .flag_if_supported("/O2")
+        .flag_if_supported("-O3")
+        .include(&include_dir)
+        .file(src_dir.join("noise_reduction.cpp"))
+        .compile("noise_reduction");
     
     println!("cargo:rerun-if-changed={}/include/noise_reduction.h", cpp_dir.display());
     println!("cargo:rerun-if-changed={}/src/noise_reduction.cpp", cpp_dir.display());
-    println!("cargo:rerun-if-changed={}/CMakeLists.txt", cpp_dir.display());
 }

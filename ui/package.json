@@ -7,10 +7,10 @@
     "build": "eziapp-builder --mode release"
   },
   "dependencies": {
-    "@eziapp-org/bridge": "^0.1.0"
+    "@eziapp-org/bridge": "0.0.0-beta.2"
   },
   "devDependencies": {
-    "@eziapp-org/builder": "^0.1.0",
+    "@eziapp-org/builder": "0.0.0-beta.6",
     "typescript": "^5.0.0",
     "vite": "^5.0.0"
   }
