@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AudioLab - 实时音频降噪</title>
+    <link rel="stylesheet" href="/src/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1 class="app-title">🎵 AudioLab</h1>
+            <p class="app-subtitle">实时音频降噪处理</p>
+        </header>
+
+        <main class="app-main">
+            <section class="waveform-section">
+                <div class="waveform-container">
+                    <canvas id="waveformCanvas" class="waveform-canvas"></canvas>
+                    <div class="status-overlay" id="statusOverlay">
+                        <span id="statusText">准备就绪</span>
+                    </div>
+                </div>
+                <div class="audio-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">采样率</span>
+                        <span class="stat-value" id="sampleRate">44100 Hz</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">缓冲大小</span>
+                        <span class="stat-value" id="bufferSize">1024</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">连接状态</span>
+                        <span class="stat-value" id="connectionStatus">
+                            <span class="connection-dot disconnected"></span>
+                            未连接
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="controls-section">
+                <div class="control-group">
+                    <h2 class="control-group-title">录音控制</h2>
+                    <div class="control-row">
+                        <button class="btn btn-primary" id="startBtn">
+                            <span class="btn-icon">▶</span>
+                            开始录音
+                        </button>
+                        <button class="btn btn-danger" id="stopBtn" disabled>
+                            <span class="btn-icon">⏹</span>
+                            停止录音
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h2 class="control-group-title">降噪设置</h2>
+                    
+                    <div class="control-row toggle-row">
+                        <label class="toggle-label" for="noiseReductionToggle">
+                            <span class="toggle-text">启用降噪</span>
+                        </label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="noiseReductionToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="control-row slider-row" id="strengthControl">
+                        <label class="slider-label" for="strengthSlider">
+                            <span class="slider-text">降噪强度</span>
+                            <span class="slider-value" id="strengthValue">80%</span>
+                        </label>
+                        <input 
+                            type="range" 
+                            id="strengthSlider" 
+                            min="0" 
+                            max="100" 
+                            value="80"
+                            class="slider-input"
+                        >
+                        <div class="slider-marks">
+                            <span>弱</span>
+                            <span>中</span>
+                            <span>强</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h2 class="control-group-title">可视化设置</h2>
+                    <div class="control-row">
+                        <label class="visual-label">
+                            <input type="radio" name="visualMode" value="waveform" checked>
+                            <span>波形图</span>
+                        </label>
+                        <label class="visual-label">
+                            <input type="radio" name="visualMode" value="bars">
+                            <span>柱状图</span>
+                        </label>
+                        <label class="visual-label">
+                            <input type="radio" name="visualMode" value="circle">
+                            <span>圆形</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p class="footer-text">AudioLab v0.1.0 | C++ 降噪 · Rust FFI · EziApp 界面</p>
+        </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
